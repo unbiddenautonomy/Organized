@@ -15,6 +15,9 @@
 /research/volpred/outputs/
 /research/volpred/model/**/*.parquet
 
+# Model files are copied by hand: see docs/MODEL_FILES.md
+*.joblib
+
 # Worker output, local inputs, and model artifacts
 **/logs*/
 **/reports/

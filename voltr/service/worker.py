@@ -10,7 +10,7 @@ import sys
 import threading
 import time
 import traceback
-from datetime import date
+from datetime import date,datetime
 from voltr.core.io import atomic_write_json as atomic_json,file_lock as single_writer
 
 from . import registry
@@ -41,6 +41,12 @@ def run(context,name,status_path):
         tracked=set(contracts)|{future};last_seq=None;processed=0;stale=0;malformed=0;fault=context.get('entry_fault')
         last_status=0.;last_recent=None;processing_delay=0.;last_exchange=None;last_gap_flag=False
         last_packet_wall=time.time();silence_limit=float(config.get('pipeline_feed_silence_seconds',10))
+        def gap_record(event,**fields):
+            # One line per feed-gap trigger/recovery in the worker log (stderr -> sessions/<date>/<name>.log),
+            # so the cause of FEED_GAP_NEW_ENTRIES_DISABLED can be traced afterwards.
+            parts=' '.join(f'{k}={v}' for k,v in fields.items())
+            sys.stderr.write(f"{event} time={datetime.now().astimezone().isoformat(timespec='milliseconds')} {parts}\n")
+            sys.stderr.flush()
         def checkpoint(state):
             nonlocal last_recent
             value=dict(pipeline=name,pid=os.getpid(),session_id=context['session_id'],state=state,
@@ -75,11 +81,17 @@ def run(context,name,status_path):
                 if item is None:break
                 kind,seq,received,gap,payload=item
                 if kind!=b'H':
-                    silence_gap=time.time()-last_packet_wall>silence_limit
-                    last_packet_wall=time.time()
+                    now=time.time();silence_seconds=now-last_packet_wall
+                    silence_gap=silence_seconds>silence_limit
+                    last_packet_wall=now
                     processing_delay=time.time()-received
                     sequence_gap=last_seq is not None and seq!=last_seq+1
                     if gap or sequence_gap or silence_gap:
+                        if sequence_gap or silence_gap or not last_gap_flag:
+                            reasons=[r for r,on in (('fanout_gap_flag',gap),('sequence_gap',sequence_gap),('silence_gap',silence_gap)) if on]
+                            gap_record('FEED_GAP_TRIGGER',reasons=','.join(reasons),kind=kind.decode(errors='replace'),
+                                seq=seq,last_seq=last_seq,missing_frames=(seq-last_seq-1) if last_seq is not None else 0,
+                                silence_seconds=f'{silence_seconds:.3f}',silence_limit=silence_limit,fault_before=fault)
                         if fault in (None,'REPLAYING_FEED_NEW_ENTRIES_DISABLED'):
                             fault='FEED_GAP_NEW_ENTRIES_DISABLED'
                             adapter.fault(fault)
@@ -112,6 +124,7 @@ def run(context,name,status_path):
                             0<=processing_delay<=float(config.get('pipeline_max_backlog_seconds',10)) and
                             hasattr(adapter,'feed_gap_recovered') and adapter.feed_gap_recovered()):
                         fault=None;adapter.fault(None)
+                        gap_record('FEED_GAP_RECOVERED',processing_delay_seconds=f'{processing_delay:.3f}')
                     checkpoint('DEGRADED' if fault else 'RUNNING');last_status=time.monotonic()
         finally:
             try:checkpoint('STOPPED')

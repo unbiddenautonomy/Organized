@@ -80,9 +80,10 @@ covers training inputs.
 
 ## Data and what Git holds
 
-Git holds code, configuration, the 117 deployed model files (about 589 MB) and
-the LZO DLL; `setup/model_manifest.json` records their hashes. It does not hold
-credentials, `machine.local.json`, the RV120/legacy `config.json`, daily contract
+Git holds code, configuration and the LZO DLL. Model files (`*.joblib`) are not
+in Git and must be copied by hand: [docs/MODEL_FILES.md](docs/MODEL_FILES.md)
+lists every one, and `setup/model_manifest.json` records the deployed models'
+hashes. Git also does not hold credentials, `machine.local.json`, the RV120/legacy `config.json`, daily contract
 masters (`runtime/contracts/`), logs, feed journals or training data. The
 historical file inventory and validation reports are in [docs/history/](docs/history/).
 For historical workflows set `VOLTR_43W_ENTRY_SOURCE`, `VOLTR_43W_FULL_CHAIN_SOURCE`

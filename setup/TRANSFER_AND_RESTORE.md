@@ -1,5 +1,10 @@
 # Transfer this checkout to another Windows machine
 
+> **Update 2026-11-23:** model files (`*.joblib`) are no longer in Git or in the
+> exported ZIP. Copy them separately using [docs/MODEL_FILES.md](../docs/MODEL_FILES.md).
+> Do not run the `git add -f -A` step below after copying them, because it would
+> add the models back. Statements below about models being in the snapshot are historical.
+
 This guide applies to branch `codex/portable-structure-20261111`. Run the commands
 from the Desktop clone at `C:\Users\Admin\Desktop\VolTr-portable-clean-20261109`.
 The clean source snapshot contains the paper engines, all 117 deployed

@@ -57,8 +57,10 @@ def main() -> None:
         if bad:
             raise RuntimeError(f"ZIP CRC mismatch: {bad}")
         models = json.loads(archive.read("setup/model_manifest.json"))["files"]
+        # Models are not in Git (docs/MODEL_FILES.md), so check the local copies
+        # that must be transferred alongside this archive.
         for name, expected in models.items():
-            with archive.open(name) as model_file:
+            with (ROOT / name).open("rb") as model_file:
                 actual = sha256(model_file)
             if actual.lower() != expected.lower():
                 raise RuntimeError(f"model hash mismatch: {name}")
