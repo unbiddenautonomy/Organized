@@ -12,7 +12,7 @@ Generated on 2026-11-23 from the working copy. Every file was hashed and matched
 
 To run live IVRV only, the 18 IVRV files are enough.
 
-**Warning:** on a machine that already has a clone, pulling the commit that stopped tracking these files deletes them from that working copy. Back up the models first, then copy them back after the pull. Checking out an older commit and returning to `main` has the same effect.
+**Existing clones (one time only):** the pull that stops tracking the models removes them from that working copy. While VolTr is stopped, run `git pull`, then `setup\restore_models.bat`. It puts back every missing model from Git history, never overwrites an existing model, and is safe to run again. Later pulls leave the models alone. Checking out a commit older than the untracking commit and returning to `main` removes them again, and the same script fixes that.
 
 ## Summary
 

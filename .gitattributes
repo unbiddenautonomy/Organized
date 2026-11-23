@@ -1,2 +1,3 @@
 *.joblib binary
 *.dll binary
+setup/restore_models.bat text eol=crlf
