@@ -31,7 +31,7 @@ def read_frame(stream):
 
 class FeedChannel:
     """Only this channel's writer can wait on its worker's pipe."""
-    def __init__(self,name,command,cwd,log_path,capacity=4096,initial_gap=False,start_paused=False,journal=None):
+    def __init__(self,name,command,cwd,log_path,capacity=4096,initial_gap=False,start_paused=False,journal=None,extra_env=None):
         self.name=name;self.queue=queue.Queue(maxsize=capacity)
         self.journal=journal
         self.dropped=0;self.accepted=0;self.delivered=0;self.last_sequence=0
@@ -42,7 +42,7 @@ class FeedChannel:
         self.subscribed=not start_paused;self.subscribed_at=None;self.pre_ready_packets=0
         self.ready=threading.Event()
         if self.subscribed:self.ready.set()
-        env=dict(os.environ,OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',NUMEXPR_NUM_THREADS='1')
+        env=dict(os.environ,OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',NUMEXPR_NUM_THREADS='1',**(extra_env or {}))
         Path(log_path).parent.mkdir(parents=True,exist_ok=True)
         # These workers must keep pace with a loss-intolerant market-data feed.
         # BELOW_NORMAL lets desktop applications starve them on small hosts and

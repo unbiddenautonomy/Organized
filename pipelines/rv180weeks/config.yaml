@@ -1,0 +1,55 @@
+# Week1/Week2 BANKNIFTY 180-minute RV paper trading.
+#
+# Every trading rule lives here. Nothing in this file is read by another
+# pipeline, and this pipeline reads no other pipeline's settings except the
+# host live_config.json rates it shares with the whole service.
+
+entry:
+  # The model cards' rule: vega-weighted ATM IV (decimal) > forecast + this gap.
+  iv_gap_decimal: 0.02
+  # The first minute that can hold 31 consecutive one-minute spot points from
+  # the 09:15 open, which is what the models require.
+  earliest_time: "09:46"
+  # The latest entry whose 180-minute horizon still completes before the
+  # square-off below. Raise it only if you accept horizon-truncated positions.
+  latest_time: "12:15"
+  # Refuse an entry when the stream's own quality flags are not all true.
+  require_quality_entry_ok: true
+
+book:
+  slots: 3                      # concurrent open positions
+  lots_per_slot: 5              # x lot_size from the contract master, per leg
+  horizon_minutes: 180          # measured from each position's own entry
+  square_off_time: "15:15:00"
+  profit_target_inr: 10000.0
+  stop_loss_inr: -10000.0
+  # true: the target and stop are tested against P&L after modelled costs.
+  # false: against gross straddle-premium P&L.
+  pnl_includes_costs: true
+  minimum_entry_gap_minutes: 5  # between two consecutive book entries
+  stop_loss_cooldown_minutes: 120  # after any stop_loss exit, book-wide
+
+demo:
+  # The observation ledger: every minute the condition passes becomes a demo
+  # position, including the ones the book also took, and each one runs to its
+  # full horizon. The target and stop are recorded as flags and never exit.
+  enabled: true
+  horizon_minutes: 180
+
+costs:
+  # Round-trip slippage charged once per position, in combined premium points,
+  # as the model cards describe. Statutory rates come from the host
+  # live_config.json (stt_sell_premium_rate, nse_options_transaction_rate,
+  # sebi_turnover_rate, stamp_buy_premium_rate, gst_rate); brokerage is zero.
+  slippage_premium_points: 2.0
+
+quotes:
+  max_age_seconds: 60           # an older quote never fills or marks
+
+paths:
+  # Relative to this package directory.
+  state_file: logs/paper_position_state.json
+  events_log: logs/paper_trade_events.jsonl
+  demo_state_file: logs/demo_positions.json
+  # {date} is the session date, so each day gets its own journal.
+  signals_log: logs/signals_{date}.jsonl

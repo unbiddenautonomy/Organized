@@ -34,6 +34,13 @@
       "web": "pipelines.pcr.web",
       "bridge": "pipelines.pcr.bridge"
     },
+    "rv180weeks": {
+      "adapter": "pipelines.rv180weeks.pipeline:Rv180WeeksAdapter",
+      "lock": "pipelines/rv180weeks/logs/worker.lock",
+      "status_file": "pipelines/rv180weeks/logs/worker_status.json",
+      "web": "pipelines.rv180weeks.web",
+      "python": "runtime/venvs/rv180weeks/Scripts/python.exe"
+    },
     "43weeks": {
       "adapter": "pipelines.weeks43.pipeline:OTMAdapter",
       "lock": "pipelines/weeks43/runtime/worker.lock",

@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "NSE equity-derivatives (F&O) trading holidays, used only to resolve the BANKNIFTY",
+    "monthly expiry date and to count trading sessions after it. Mondays to Fridays are",
+    "trading sessions unless listed in trading_holidays.",
+    "",
+    "trading_holidays: weekday closures. A listed date is not a trading session.",
+    "special_sessions: exchange-declared sessions that trade anyway (for example a Sunday",
+    "Muhurat session). A date here is always a trading session and overrides both the",
+    "weekend rule and trading_holidays.",
+    "",
+    "Add each new calendar year when NSE publishes its circular. The router refuses to",
+    "guess: a date in a year that is absent here raises instead of being treated as open.",
+    "The 2027 list is required before the first 2027 trading session, 1 January 2027."
+  ],
+  "source": "NSE circular NSE/CMTR/71775 (dated 12 December 2025), cross-checked against quantsapp.com. The 15 January 2026 election closure is attributed to a later circular (NSE/CMTR/72260) and was confirmed on quantsapp.com only.",
+  "verified_on": "2026-12-01",
+  "trading_holidays": {
+    "2026": [
+      ["2026-01-15", "Maharashtra municipal corporation elections"],
+      ["2026-01-26", "Republic Day"],
+      ["2026-03-03", "Holi"],
+      ["2026-03-26", "Shri Ram Navami"],
+      ["2026-03-31", "Shri Mahavir Jayanti"],
+      ["2026-04-03", "Good Friday"],
+      ["2026-04-14", "Dr. Baba Saheb Ambedkar Jayanti"],
+      ["2026-05-01", "Maharashtra Day / Buddha Pournima"],
+      ["2026-05-28", "Bakri Id"],
+      ["2026-06-26", "Muharram"],
+      ["2026-09-14", "Ganesh Chaturthi"],
+      ["2026-10-02", "Mahatma Gandhi Jayanti"],
+      ["2026-10-20", "Dussehra"],
+      ["2026-11-10", "Diwali Balipratipada"],
+      ["2026-11-24", "Prakash Gurpurb Sri Guru Nanak Dev"],
+      ["2026-12-25", "Christmas"]
+    ]
+  },
+  "special_sessions": {
+    "2026": []
+  }
+}

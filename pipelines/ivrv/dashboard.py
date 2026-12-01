@@ -126,6 +126,11 @@ class DashboardServer:
         except Exception:
             LOGGER.exception("Optional 43Weeks dashboard could not load")
             weeks43_api = None
+        try:
+            rv180weeks_api = extensions.rv180weeks_module()
+        except Exception:
+            LOGGER.exception("Optional week1/week2 180m RV dashboard could not load")
+            rv180weeks_api = None
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:  # noqa: N802
@@ -149,6 +154,11 @@ class DashboardServer:
                             self._json({"error": "43Weeks extension unavailable"}, 503)
                         else:
                             weeks43_api.handle_get(self, parsed)
+                    elif parsed.path == "/rv180weeks" or parsed.path.startswith("/rv180weeks/"):
+                        if rv180weeks_api is None:
+                            self._json({"error": "rv180weeks extension unavailable"}, 503)
+                        else:
+                            rv180weeks_api.handle_get(self, parsed)
                     elif parsed.path == "/api/status":
                         self._json(engine.status())
                     elif parsed.path == "/api/pipelines":

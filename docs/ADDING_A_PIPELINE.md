@@ -25,6 +25,11 @@ A new hypothesis is one new folder under `pipelines/` and one entry in
                    "lock": "pipelines/my_pipeline/logs/worker.lock"}
    ```
 
+   A pipeline whose frozen artifacts need other package versions than the service
+   adds `"python"`: the path of its own environment's interpreter, relative to the
+   repository root. Its worker is then started with that interpreter; a missing one
+   fails that worker only.
+
    It is loaded only when its name is in `enabled_pipelines`.
 6. **Prove it.** `python -m pytest pipelines/<name>`, a replay of a past day,
    `python setup/voltr.py preflight --pipeline all`, then a live paper session

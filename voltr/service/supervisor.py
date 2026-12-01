@@ -77,10 +77,12 @@ class Supervisor:
             context['entry_fault']='RESTART_AFTER_FEED_INTERRUPTION'
         path=self.folder/(name+'_context.json');atomic_json(path,context)
         executable=str(Path(sys.executable).with_name('python.exe')) if os.name=='nt' else sys.executable
+        own_python=registry.worker_python(self.config.get('pipelines',{}).get(name,{}))
+        if own_python:executable,extra_env=own_python
         command=[executable,'-u','-m','voltr.service.worker','--name',name,'--context',str(path),'--status',str(self.folder/(name+'_status.json'))]
         channel=FeedChannel(name,command,str(REPO),self.folder/(name+'.log'),
             int(self.config.get('pipeline_queue_capacity',4096)),bool(context.get('entry_fault')),start_paused=True,
-            journal=self.fanout.journal)
+            journal=self.fanout.journal,**(dict(extra_env=extra_env) if own_python else {}))
         if self.stop_event.is_set():channel.close();return
         self.fanout.channels={**self.fanout.channels,name:channel}
         self.observed_workers.pop(name,None)

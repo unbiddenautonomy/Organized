@@ -25,6 +25,11 @@ def weeks43_module():
     return _load("43weeks", "web")
 
 
+def rv180weeks_module():
+    """The week1/week2 180m RV dashboard routes, or None when it is not registered."""
+    return _load("rv180weeks", "web")
+
+
 # Existing models, routing, paper positions, configuration and logs are untouched by these extensions.
 PCR_BRIDGE = PCR_WEB = None
 try:

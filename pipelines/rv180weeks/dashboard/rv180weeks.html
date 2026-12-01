@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>BANKNIFTY Week 1 / Week 2 · 180-minute RV</title>
+<style>
+:root{--bg:#070b12;--panel:#0d1420;--panel2:#111b2a;--line:#223044;--text:#eaf1f8;--muted:#8394a8;
+--cyan:#5bd6e8;--green:#61d7a6;--amber:#f2bd68;--red:#ff7b83;--blue:#7aa7ff;--shadow:0 22px 55px rgba(0,0,0,.28)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 600px at 15% -10%,rgba(91,214,232,.07),transparent),
+radial-gradient(900px 500px at 85% 0%,rgba(122,167,255,.06),transparent),var(--bg);
+color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1500px;margin:0 auto;padding:22px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+h1{font-size:21px;margin:0 0 4px}
+h2{font-size:15px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.card{background:linear-gradient(150deg,rgba(17,27,42,.97),rgba(12,19,30,.97));border:1px solid var(--line);
+border-radius:17px;padding:18px;box-shadow:var(--shadow)}
+.hero{grid-column:span 8}.feed{grid-column:span 4}
+.condition{grid-column:span 7}.cost-card{grid-column:span 5}
+.metrics,.wide{grid-column:1/-1}
+.metrics{padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;overflow:hidden}
+.metric{padding:17px;background:rgba(255,255,255,.014)}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block}
+.value{font-size:25px;font-variant-numeric:tabular-nums;margin-top:4px}
+.sub{font-size:12px;color:var(--muted)}
+.count{font-size:12px;color:var(--muted)}
+.state{font-size:34px;font-weight:600}
+.state.ready{color:var(--green)}.state.warmup,.state.waiting{color:var(--amber)}
+.state.error,.state.degraded{color:var(--red)}
+.badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;color:var(--blue);
+background:rgba(122,167,255,.1);font-size:12px;white-space:nowrap}
+.live{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:12px;
+border:1px solid rgba(97,215,166,.35);background:rgba(97,215,166,.08);color:var(--green)}
+.live.waiting{border-color:rgba(242,189,104,.35);background:rgba(242,189,104,.08);color:var(--amber)}
+.live.error{border-color:rgba(255,123,131,.35);background:rgba(255,123,131,.08);color:var(--red)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.meta{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:12px;color:var(--muted)}
+.meta b{color:var(--text);font-weight:600}
+.progress-head{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.track{height:7px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--blue));
+width:0;transition:width .4s ease}
+.mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.mini{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.mini b{display:block;font-size:17px;font-variant-numeric:tabular-nums;margin-top:3px}
+.rows{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;justify-content:space-between;gap:14px;padding:10px 13px;background:var(--panel2);font-size:13px}
+.row span:first-child{color:var(--muted)}
+.row b{font-variant-numeric:tabular-nums}
+.verdict{font-size:19px;font-weight:600}
+.pass{color:var(--green)}.fail{color:var(--red)}
+.positive{color:var(--green)}.negative{color:var(--red)}
+.neutral{color:var(--muted)}
+.toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
+.search{background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);
+padding:7px 11px;font-size:13px;min-width:230px}
+.table-wrap{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:9px 11px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:#111b2a;color:var(--muted);font-weight:600;text-align:right;z-index:1}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover{background:rgba(255,255,255,.025)}
+td.field{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.signal-details summary{cursor:pointer;color:var(--blue)}
+.signal-details pre{white-space:pre-wrap;font-size:11.5px;color:var(--muted);max-width:620px}
+a{color:var(--blue)}
+footer{display:flex;justify-content:space-between;gap:14px;margin-top:18px;font-size:12px;color:var(--muted)}
+@media(max-width:1100px){.hero,.feed,.condition,.cost-card{grid-column:1/-1}
+.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:660px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+header{flex-direction:column}.card{padding:14px}}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body><main>
+
+<header>
+  <div>
+    <h1 id="page-title">BANKNIFTY · 180-minute RV paper trading</h1>
+    <div class="sub" id="page-subtitle">Week 1 / Week 2 models, selected by the trading session</div>
+  </div>
+  <div id="connection-badge" class="live waiting"><span class="dot"></span><span id="connection">Connecting…</span></div>
+</header>
+
+<div class="grid" aria-live="polite">
+
+  <section class="card hero">
+    <span class="label">Pipeline state</span>
+    <div id="state" class="state waiting">WAITING</div>
+    <div class="sub" id="reason">—</div>
+    <div class="meta">
+      <span>Exchange minute <b id="exchange-minute">—</b></span>
+      <span>Active model <b id="active-model">—</b></span>
+      <span>Session <b id="session-number">—</b></span>
+      <span>Counts from expiry <b id="previous-expiry">—</b></span>
+      <span>Monthly expiry <b id="expiry">—</b></span>
+      <span>ATM strike <b id="strike">—</b></span>
+    </div>
+    <div class="meta"><span>Model artifact <b id="model-sha">—</b></span></div>
+  </section>
+
+  <section class="card feed">
+    <h2>Feed readiness</h2>
+    <div class="progress-head"><span>Consecutive spot minutes</span><span id="warmup-label">0 / 31</span></div>
+    <div class="track"><div id="warmup-bar" class="bar"></div></div>
+    <div class="meta">
+      <span>Latest spot minute <b id="spot-minute">—</b></span>
+      <span>Latest future minute <b id="future-minute">—</b></span>
+    </div>
+    <div class="sub" style="margin-top:10px">These models need 31 one-minute spot points ending at the
+      signal minute. A gap invalidates the window until it refills.</div>
+  </section>
+
+  <section class="card metrics">
+    <div class="metric"><span class="label">Spot</span><div id="spot" class="value">—</div></div>
+    <div class="metric"><span class="label">Front future</span><div id="future" class="value">—</div></div>
+    <div class="metric"><span class="label">ATM straddle</span><div id="straddle" class="value">—</div></div>
+    <div class="metric"><span class="label">Vega-weighted ATM IV</span><div id="atm-iv" class="value">—</div></div>
+    <div class="metric"><span class="label">180m RV forecast</span><div id="forecast" class="value">—</div></div>
+    <div class="metric"><span class="label">IV − forecast</span><div id="measured-gap" class="value">—</div></div>
+  </section>
+
+  <section class="card condition">
+    <div class="toolbar">
+      <div><h2 style="margin-bottom:3px">Entry condition</h2>
+        <div class="count" id="condition-count">The condition, its output, and the reason it triggered</div></div>
+      <span class="badge" id="condition-badge">IV &gt; forecast + 0.02</span>
+    </div>
+    <div class="rows">
+      <div class="row"><span>Active model</span><b id="c-model">—</b></div>
+      <div class="row"><span>Trading session after the previous monthly expiry</span><b id="c-session">—</b></div>
+      <div class="row"><span>180-minute RV forecast</span><b id="c-forecast">—</b></div>
+      <div class="row"><span>Vega-weighted ATM IV (decimal)</span><b id="c-iv">—</b></div>
+      <div class="row"><span>Required gap</span><b id="c-gap">—</b></div>
+      <div class="row"><span>Threshold &nbsp;forecast + gap</span><b id="c-threshold">—</b></div>
+      <div class="row"><span>Measured &nbsp;IV − forecast</span><b id="c-measured">—</b></div>
+      <div class="row"><span>Condition output</span><b id="c-verdict" class="verdict">—</b></div>
+      <div class="row"><span>Decision</span><b id="c-decision">—</b></div>
+      <div class="row"><span>Reason</span><b id="c-reason">—</b></div>
+    </div>
+  </section>
+
+  <section class="card cost-card">
+    <h2>Round-trip cost estimate · zero brokerage</h2>
+    <div class="mini-grid">
+      <div class="mini"><span class="label">Estimated total</span><b id="cost-total">—</b></div>
+      <div class="mini"><span class="label">Brokerage</span><b id="brokerage">—</b></div>
+      <div class="mini"><span class="label">STT</span><b id="stt">—</b></div>
+      <div class="mini"><span class="label">Exchange</span><b id="exchange-cost">—</b></div>
+      <div class="mini"><span class="label">GST</span><b id="gst">—</b></div>
+      <div class="mini"><span class="label">SEBI + stamp</span><b id="other-cost">—</b></div>
+      <div class="mini"><span class="label">Modelled slippage</span><b id="slippage">—</b></div>
+      <div class="mini"><span class="label">Quantity</span><b id="quantity">—</b></div>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <div class="toolbar">
+      <div><h2 style="margin-bottom:3px">Paper book · short straddles</h2>
+        <div class="count" id="paper-summary">FLAT · 0 / 3 slots</div></div>
+      <span class="badge" id="paper-badge">—</span>
+    </div>
+    <div class="mini-grid" style="margin-bottom:12px">
+      <div class="mini"><span class="label">Open slots</span><b id="paper-open">0 / 3</b></div>
+      <div class="mini"><span class="label">Unrealized P&amp;L</span><b id="paper-unrealized">—</b></div>
+      <div class="mini"><span class="label">Realized P&amp;L</span><b id="paper-realized">—</b></div>
+      <div class="mini"><span class="label">Closed trades</span><b id="paper-closed">—</b></div>
+      <div class="mini"><span class="label">Week 1 realized</span><b id="paper-w1">—</b></div>
+      <div class="mini"><span class="label">Week 2 realized</span><b id="paper-w2">—</b></div>
+      <div class="mini"><span class="label">Cooldown</span><b id="paper-cooldown">—</b></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr>
+      <th>Position / entry</th><th>Signal minute</th><th>Week</th><th>Session</th><th>Slot</th>
+      <th>Strike</th><th>Lots</th><th>Entry premium</th><th>Last premium</th><th>Net P&amp;L</th>
+      <th>Holding</th><th>Target / stop</th><th>Reason</th>
+    </tr></thead><tbody id="paper-body"></tbody></table>
+      <div id="paper-empty" class="empty">No open paper positions.</div></div>
+  </section>
+
+  <section class="card wide">
+    <div class="toolbar">
+      <div><h2 style="margin-bottom:3px">Demo positions · every signal, held to its horizon</h2>
+        <div class="count" id="demo-summary">0 tracked</div></div>
+      <span class="badge"><a href="/rv180weeks/api/demo-positions.csv">Download CSV</a></span>
+    </div>
+    <div class="sub" style="margin:0 0 12px">Every minute the condition passes is recorded here, including the
+      ones the paper book also took. The target and stop are flagged but never close a demo row: each one runs
+      to its full horizon, so this is the unconstrained view of the condition.</div>
+    <div class="mini-grid" style="margin-bottom:12px">
+      <div class="mini"><span class="label">Tracking</span><b id="demo-tracking">—</b></div>
+      <div class="mini"><span class="label">Settled at horizon</span><b id="demo-settled">—</b></div>
+      <div class="mini"><span class="label">Converged</span><b id="demo-converged">—</b></div>
+      <div class="mini"><span class="label">Horizon P&amp;L</span><b id="demo-pnl">—</b></div>
+      <div class="mini"><span class="label">Also taken by the book</span><b id="demo-taken">—</b></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr>
+      <th>Position / entry</th><th>Week</th><th>Session</th><th>Strike</th><th>Entry premium</th>
+      <th>Last premium</th><th>P&amp;L</th><th>Target hit</th><th>Stop hit</th><th>Horizon</th>
+      <th>Horizon P&amp;L</th><th>Book took it</th><th>Status</th>
+    </tr></thead><tbody id="demo-body"></tbody></table>
+      <div id="demo-empty" class="empty">No demo positions yet.</div></div>
+  </section>
+
+  <section class="card wide">
+    <div class="toolbar">
+      <div><h2 style="margin-bottom:3px">Every feature value</h2>
+        <div class="count" id="field-count">0 fields</div></div>
+      <input id="filter" class="search" type="search" placeholder="Filter feature fields…"
+             aria-label="Filter feature fields">
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Feature</th><th>Value</th></tr></thead>
+      <tbody id="all-body"></tbody></table>
+      <div id="all-empty" class="empty">Values appear once a minute completes.</div></div>
+  </section>
+
+  <section class="card wide">
+    <div class="toolbar">
+      <div><h2 style="margin-bottom:3px">Evaluations this session</h2>
+        <div class="count" id="history-count">0 evaluations</div></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr>
+      <th>Exchange minute</th><th>Week</th><th>Session</th><th>Forecast</th><th>ATM IV</th>
+      <th>IV − forecast</th><th>Condition</th><th>Decision</th><th>Reason</th><th>Raw</th>
+    </tr></thead><tbody id="history-body"></tbody></table>
+      <div id="history-empty" class="empty">No evaluations recorded yet.</div></div>
+  </section>
+
+</div>
+
+<footer>
+  <span id="updated">Not updated</span>
+  <span>Refreshes every 2 seconds · paper only, no orders are ever sent</span>
+</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const finite = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+const num = (v, d = 2) => finite(v)
+  ? Number(v).toLocaleString('en-IN', {minimumFractionDigits: d, maximumFractionDigits: d}) : '—';
+const pct = (v, d = 2) => finite(v) ? num(Number(v) * 100, d) + '%' : '—';
+const money = v => finite(v) ? '₹' + num(v, 2) : '—';
+const yn = v => v === true ? 'YES' : v === false ? 'NO' : '—';
+const esc = v => String(v ?? '—').replace(/[&<>"']/g,
+  c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const setText = (id, value) => { const node = $(id); if (node) node.textContent = value; };
+const words = v => String(v ?? '—').replaceAll('_', ' ');
+const signed = (v, formatter) => finite(v)
+  ? (Number(v) > 0 ? '+' : '') + formatter(v).replace('₹-', '-₹') : '—';
+const tone = v => !finite(v) ? 'neutral' : Number(v) >= 0 ? 'positive' : 'negative';
+
+let latestFeatures = {};
+
+/* ---- header / state ------------------------------------------------- */
+
+function health(s) {
+  const state = String(s.state || 'WAITING').toUpperCase();
+  if (s.error) return {label: 'Degraded', tone: 'error', state: 'DEGRADED'};
+  if (state === 'READY') return {label: 'Live', tone: 'ready', state};
+  if (state === 'DEGRADED') return {label: 'Degraded', tone: 'error', state};
+  return {label: s.mode === 'standby_dashboard' ? 'Standby' : 'Warming up', tone: 'waiting', state};
+}
+
+function weekTitle(s) {
+  if (s.week === 1 || s.week === 2) return `Week ${s.week} · BANKNIFTY 180-minute RV`;
+  if (s.calendar_error) return 'Trading calendar unavailable';
+  return 'No week model today';
+}
+
+function weekSubtitle(s) {
+  const band = s.week === 1 ? 'sessions 1–5' : s.week === 2 ? 'sessions 6–10' : null;
+  if (!band) {
+    return 'Sessions 11 and later run the established pipeline, not these two models.';
+  }
+  return `${s.model_directory || ''} · ${band} after the monthly expiry` +
+         ` · session ${s.session_number ?? '—'} counted from ${s.previous_monthly_expiry || '—'}`;
+}
+
+/* ---- panels --------------------------------------------------------- */
+
+function renderStatus(s) {
+  const h = health(s);
+  setText('connection', h.label);
+  $('connection-badge').className = 'live ' + h.tone;
+  setText('state', h.state);
+  $('state').className = 'state ' + h.state.toLowerCase();
+  setText('reason', words(s.error || s.reason));
+
+  setText('page-title', weekTitle(s));
+  setText('page-subtitle', weekSubtitle(s));
+
+  setText('exchange-minute', s.exchange_minute || '—');
+  setText('active-model', s.week ? `week${s.week}` : 'none');
+  setText('session-number', s.session_number ?? '—');
+  setText('previous-expiry', s.previous_monthly_expiry || '—');
+  setText('expiry', s.expiry || '—');
+  const card = s.model_card || {};
+  setText('model-sha', card.model_sha256 ? card.model_sha256.slice(0, 16) + '…' : '—');
+
+  const runtime = s.runtime || {};
+  const required = Number(runtime.required_spot_minutes ?? s.required_spot_minutes ?? 31);
+  const available = Math.min(Number(runtime.available_spot_minutes ?? s.available_spot_minutes ?? 0), required);
+  setText('warmup-label', `${available} / ${required}`);
+  $('warmup-bar').style.width = (required ? available / required * 100 : 0) + '%';
+  setText('spot-minute', runtime.latest_spot_minute ?? '—');
+  setText('future-minute', runtime.latest_future_minute ?? '—');
+  setText('strike', num(s.market?.strike, 0));
+
+  const m = s.market || {}, c = s.condition || {}, cost = s.cost_estimate || {};
+  setText('spot', num(m.spot, 2));
+  setText('future', num(m.front_future_open, 2));
+  setText('straddle', money(m.straddle_price));
+  setText('atm-iv', pct(m.atm_iv_vega_weighted));
+  setText('forecast', pct(c.forecast));
+  setText('measured-gap', finite(c.measured_gap) ? signed(c.measured_gap, v => pct(v)) : '—');
+  $('measured-gap').className = 'value ' + tone(c.measured_gap);
+
+  renderCondition(s, c);
+
+  setText('cost-total', money(cost.estimated_total));
+  setText('brokerage', money(cost.brokerage ?? 0));
+  setText('stt', money(cost.stt));
+  setText('exchange-cost', money(cost.nse_transaction_charges));
+  setText('gst', money(cost.gst));
+  setText('other-cost', money(Number(cost.sebi_charges || 0) + Number(cost.stamp_duty || 0)));
+  setText('slippage', money(cost.slippage));
+  setText('quantity', num(cost.quantity, 0));
+
+  renderPaper(s);
+  renderDemo(s);
+
+  latestFeatures = s.features || {};
+  renderFeatures();
+}
+
+function renderCondition(s, c) {
+  const rules = s.entry_rules || {};
+  const gap = c.required_gap ?? rules.iv_gap_decimal;
+  setText('condition-badge', `IV > forecast + ${finite(gap) ? num(gap, 3) : '—'}`
+    + ` · ${rules.slots ?? '—'} slots × ${rules.lots_per_slot ?? '—'} lots`);
+  setText('c-model', s.week ? `week${s.week} · ${s.model_directory || ''}` : 'none — established pipeline');
+  setText('c-session', s.session_number != null
+    ? `${s.session_number} (from ${s.previous_monthly_expiry || '—'})` : '—');
+  setText('c-forecast', pct(c.forecast));
+  setText('c-iv', pct(c.implied_volatility));
+  setText('c-gap', finite(gap) ? pct(gap) : '—');
+  setText('c-threshold', pct(c.threshold));
+  setText('c-measured', finite(c.measured_gap) ? signed(c.measured_gap, v => pct(v)) : '—');
+  $('c-measured').className = tone(c.measured_gap);
+
+  const passed = c.condition_passed;
+  setText('c-verdict', passed === true ? 'PASS' : passed === false ? 'FAIL' : '—');
+  $('c-verdict').className = 'verdict ' + (passed === true ? 'pass' : passed === false ? 'fail' : 'neutral');
+  const decision = c.decision || (s.week ? '—' : 'NO_MODEL_TODAY');
+  setText('c-decision', words(decision));
+  $('c-decision').className = decision === 'ENTERED' ? 'positive'
+    : decision === 'DEMO_ONLY' ? 'neutral' : decision === 'BLOCKED' ? 'negative' : 'neutral';
+  let reason = words(c.reason || s.reason);
+  if (finite(c.cooldown_minutes_remaining)) reason += ` · ${c.cooldown_minutes_remaining} min left`;
+  if (finite(c.minutes_since_last_entry)) reason += ` · last entry ${c.minutes_since_last_entry} min ago`;
+  setText('c-reason', reason);
+}
+
+function renderPaper(s) {
+  const book = s.paper_trading || {};
+  const open = Array.isArray(book.open_positions) ? book.open_positions : [];
+  const slots = Number(book.slots ?? s.entry_rules?.slots ?? 3);
+  const breakdown = book.week_breakdown || {};
+  setText('paper-summary', `${book.status || 'FLAT'} · ${open.length} / ${slots} slots`);
+  setText('paper-open', `${open.length} / ${slots}`);
+  setText('paper-unrealized', money(book.unrealized_pnl_inr));
+  $('paper-unrealized').className = tone(book.unrealized_pnl_inr);
+  setText('paper-realized', money(book.realized_pnl_inr));
+  $('paper-realized').className = tone(book.realized_pnl_inr);
+  setText('paper-closed', num(book.closed_position_count, 0));
+  setText('paper-w1', money(breakdown.week1?.realized_pnl_inr));
+  setText('paper-w2', money(breakdown.week2?.realized_pnl_inr));
+  const cooldown = book.cooldown_until_minute;
+  setText('paper-cooldown', cooldown ? `until minute ${cooldown}` : 'none');
+  setText('paper-badge', `target ${money(book.profit_target_inr)} · stop ${money(book.stop_loss_inr)}`
+    + ` · ${book.horizon_minutes ?? '—'} min horizon · ${book.pnl_includes_costs ? 'net of costs' : 'gross'}`);
+
+  $('paper-empty').hidden = open.length > 0;
+  $('paper-body').innerHTML = open.map(p => `<tr>
+    <td>${esc(p.position_id)}<div class="sub">${esc(p.entry_datetime)}</div></td>
+    <td>${esc(p.signal_datetime)}</td><td>${esc(p.week)}</td><td>${esc(p.session_number)}</td>
+    <td>${esc(p.slot)}</td><td>${num(p.strike, 0)}</td><td>${esc(p.lots)}</td>
+    <td>${money(p.entry_straddle_price)}</td><td>${money(p.last_straddle_price)}</td>
+    <td class="${tone(p.pnl_inr)}">${money(p.pnl_inr)}</td>
+    <td>${num(Number(p.holding_seconds || 0) / 60, 1)} min</td>
+    <td>${money(p.target_inr)} / ${money(p.stop_loss_inr)}</td>
+    <td>${esc(words(p.entry_reason))}</td></tr>`).join('');
+}
+
+function renderDemo(s) {
+  const demo = s.demo_positions || {};
+  const rows = Array.isArray(demo.positions) ? demo.positions : [];
+  const breakdown = demo.week_breakdown || {};
+  const combined = breakdown.combined || {};
+  setText('demo-summary', `${demo.count ?? rows.length} recorded · ${demo.tracking ?? 0} tracking`);
+  setText('demo-tracking', num(demo.tracking, 0));
+  setText('demo-settled', num(combined.settled ?? (rows.length - (demo.tracking || 0)), 0));
+  setText('demo-converged', num(demo.converged, 0));
+  setText('demo-pnl', money(combined.horizon_pnl_inr));
+  $('demo-pnl').className = tone(combined.horizon_pnl_inr);
+  setText('demo-taken', num(combined.also_taken_by_book, 0));
+
+  $('demo-empty').hidden = rows.length > 0;
+  $('demo-body').innerHTML = [...rows].reverse().map(r => `<tr>
+    <td>${esc(r.position_id)}<div class="sub">${esc(r.entry_time)}</div></td>
+    <td>${esc(r.week)}</td><td>${esc(r.session_number)}</td><td>${num(r.strike, 0)}</td>
+    <td>${money(r.entry_premium)}</td><td>${money(r.last_premium)}</td>
+    <td class="${tone(r.pnl_inr)}">${money(r.pnl_inr)}</td>
+    <td>${yn(r.target_hit)}</td><td>${yn(r.stop_hit)}</td><td>${esc(r.horizon_time)}</td>
+    <td class="${tone(r.horizon_pnl_inr)}">${money(r.horizon_pnl_inr)}</td>
+    <td>${yn(r.paper_entered)}</td><td>${esc(words(r.status))}</td></tr>`).join('');
+}
+
+function renderFeatures() {
+  const needle = ($('filter').value || '').toLowerCase();
+  const all = Object.entries(latestFeatures);
+  const rows = all.filter(([name]) => name.toLowerCase().includes(needle))
+                  .sort((a, b) => a[0].localeCompare(b[0]));
+  setText('field-count', `${rows.length} of ${all.length} fields`);
+  $('all-empty').hidden = rows.length > 0;
+  $('all-body').innerHTML = rows.map(([name, value]) => `<tr><td class="field">${esc(name)}</td>
+    <td>${typeof value === 'boolean' ? yn(value)
+          : finite(value) ? num(value, 6) : esc(value)}</td></tr>`).join('');
+}
+
+function renderHistory(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  setText('history-count', `${list.length} evaluation${list.length === 1 ? '' : 's'}`);
+  $('history-empty').hidden = list.length > 0;
+  $('history-body').innerHTML = [...list].reverse().map(r => {
+    const c = r.condition || {}, m = r.market || {};
+    return `<tr><td>${esc(r.exchange_minute)}</td><td>${esc(r.week)}</td><td>${esc(r.session_number)}</td>
+      <td>${pct(c.forecast)}</td><td>${pct(m.atm_iv_vega_weighted)}</td>
+      <td class="${tone(c.measured_gap)}">${finite(c.measured_gap) ? signed(c.measured_gap, v => pct(v)) : '—'}</td>
+      <td class="${c.condition_passed ? 'positive' : 'negative'}">${c.condition_passed === true ? 'PASS'
+        : c.condition_passed === false ? 'FAIL' : '—'}</td>
+      <td>${esc(words(c.decision))}</td><td>${esc(words(c.reason || r.reason))}</td>
+      <td><details class="signal-details"><summary>All values</summary>
+        <pre>${esc(JSON.stringify(r, null, 2))}</pre></details></td></tr>`;
+  }).join('');
+}
+
+/* ---- poll ----------------------------------------------------------- */
+
+async function refresh() {
+  try {
+    const [status, history] = await Promise.all(
+      ['/rv180weeks/api/status', '/rv180weeks/api/signals?limit=300'].map(
+        url => fetch(url, {cache: 'no-store'}).then(r => {
+          if (!r.ok) throw Error(`HTTP ${r.status}`);
+          return r.json();
+        })));
+    renderStatus(status);
+    renderHistory(history);
+    setText('updated', 'Dashboard updated ' + new Date().toLocaleTimeString('en-IN'));
+  } catch (e) {
+    setText('connection', 'Disconnected');
+    $('connection-badge').className = 'live error';
+    setText('updated', 'Update failed · ' + e.message);
+  }
+}
+
+$('filter').addEventListener('input', renderFeatures);
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

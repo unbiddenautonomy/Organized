@@ -1,0 +1,76 @@
+{
+  "week": 1,
+  "trading_sessions": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "horizon_minutes": 180,
+  "annualization_factor": 94500,
+  "timezone": "Asia/Kolkata",
+  "rv_windows_minutes": [
+    5,
+    15,
+    30
+  ],
+  "timebin_minutes": 15,
+  "model_sha256": "94f8a4f8d9e328dba75346d2c9bb296324ac2fe7bb10de688c83fcebeb9923e7",
+  "example_output": "0.087661",
+  "feature_order": [
+    "rv5",
+    "rv15",
+    "rv30",
+    "dte",
+    "timebin"
+  ],
+  "regressor": {
+    "categorical_features": "warn",
+    "early_stopping": false,
+    "interaction_cst": null,
+    "l2_regularization": 5,
+    "learning_rate": 0.1,
+    "loss": "absolute_error",
+    "max_bins": 255,
+    "max_depth": null,
+    "max_features": 1.0,
+    "max_iter": 120,
+    "max_leaf_nodes": 4,
+    "min_samples_leaf": 250,
+    "monotonic_cst": null,
+    "n_iter_no_change": 10,
+    "quantile": null,
+    "random_state": 42,
+    "scoring": "loss",
+    "tol": 1e-07,
+    "validation_fraction": 0.1,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "scaler_mean": [
+    0.15547104766159917,
+    0.16563362000983636,
+    0.17411499067170944,
+    25.69723052223164
+  ],
+  "scaler_scale": [
+    0.10467848340667349,
+    0.09341182417994869,
+    0.09289303768978692,
+    3.801674239338525
+  ],
+  "fitted_timebins": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ]
+}

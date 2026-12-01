@@ -145,7 +145,9 @@ def test_supervisor_starts_other_pipelines_when_one_startup_fails(tmp_path,monke
         def status(self):return {'pid':123}
     monkeypatch.setattr(runtime,'FeedChannel',Channel)
     start=datetime(2026,10,29,9,tzinfo=ZoneInfo('Asia/Kolkata'))
-    everything=dict(SERVICE,enabled_pipelines=list(SERVICE['pipelines']))
+    # Interpreters are machine-local; this checks which workers start, not with what.
+    entries={n:{k:v for k,v in e.items() if k!='python'} for n,e in SERVICE['pipelines'].items()}
+    everything=dict(SERVICE,pipelines=entries,enabled_pipelines=list(entries))
     supervisor=Supervisor(everything,tmp_path/'config.json',start,start.replace(hour=15,minute=40),Fanout())
     supervisor.context={'session_id':'test','contract_file':'fixture'}
     class Stop:
@@ -153,9 +155,12 @@ def test_supervisor_starts_other_pipelines_when_one_startup_fails(tmp_path,monke
         def wait(self,_):self.count+=1;return self.count>1
         def is_set(self):return False
     supervisor.stop_event=Stop();supervisor._monitor()
-    assert launched==['pcr','43weeks']
+    # Every other registered pipeline must still launch, whichever they are, so
+    # this reads the configured set rather than naming them.
+    others=[name for name in SERVICE['pipelines'] if name!='ivrv']
+    assert launched==others
     assert supervisor.entries['ivrv']['state']=='RETRY_WAIT'
-    assert set(supervisor.fanout.channels)=={'pcr','43weeks'}
+    assert set(supervisor.fanout.channels)==set(others)
 
 def test_log_archive_keeps_unresolved_positions(tmp_path,monkeypatch):
     from pipelines.ivrv import live as app
