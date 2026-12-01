@@ -135,3 +135,12 @@ need scikit-learn 1.9. `setup/setup.ps1` does not build this environment.
 While the service reports a feed fault, neither the book nor the demo ledger
 opens a position (`feed_fault_active`); open positions keep being marked and
 exited. A feed gap clears once 31 spot minutes have been rebuilt after it.
+
+## Files and sessions
+
+`storage.py` writes the state files, at most once a second on marks and at once on
+an entry or exit. A file the dashboard or a virus scanner holds open is retried,
+never raised into the feed loop. Demo P&L, target and stop flags use the book's own
+formula, so they are after costs too. A position an earlier session left open is
+closed as `session_lost` at no price and left out of realized P&L; a demo row it
+left tracking becomes `HORIZON_UNAVAILABLE`.

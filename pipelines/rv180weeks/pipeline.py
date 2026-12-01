@@ -25,7 +25,7 @@ import pandas as pd
 import yaml
 
 from voltr.core.clock import MARKET_TIMEZONE, NSE_EPOCH, wall_nse_second
-from voltr.core.io import append_jsonl, json_clean
+from voltr.core.io import json_clean
 from voltr.market.atm_features import AtmFeatureStream
 
 import rv180_week_router as router
@@ -33,6 +33,7 @@ import rv180_week_router as router
 from .book import PaperBook
 from .costs import Rates, round_trip_costs
 from .demo import DemoLedger
+from .storage import Journal
 from .strategy import ConditionResult, evaluate_entry, parse_time
 
 ROOT = Path(__file__).resolve().parent
@@ -91,6 +92,7 @@ class Rv180FeatureStream(AtmFeatureStream):
             self.book.quantity,
             horizon_minutes=int(demo.get("horizon_minutes", self.book.horizon_minutes)),
             cutoff_time=self.book.square_off_time,
+            pnl=self.book._pnl,
         )
         self.session_date = (
             date.fromisoformat(str(config["contract_asof_date"]))
@@ -101,6 +103,10 @@ class Rv180FeatureStream(AtmFeatureStream):
         # the size of a single day rather than growing without bound.
         template = str(paths.get("signals_log", "logs/signals_{date}.jsonl"))
         self.signals_path = ROOT / template.format(date=self.session_date.isoformat())
+        self._signals = Journal(self.signals_path, json_clean)
+        for row in self.book.expire_previous_sessions(self.session_date):
+            LOGGER.warning("position %s was left open by an earlier session", row["position_id"])
+        self.demo.expire_previous_sessions(self.session_date)
         self.lock = threading.RLock()
         self.latest_event: dict[str, Any] = {"state": "WAITING", "reason": "no_completed_minute_yet"}
         self.recent_events: list[dict[str, Any]] = []
@@ -180,7 +186,7 @@ class Rv180FeatureStream(AtmFeatureStream):
             self.latest_event = event
             self.recent_events.append(event)
             del self.recent_events[:-500]
-        append_jsonl(self.signals_path, event, prepare=json_clean)
+        self._signals.append(event)
 
     def _set_wait(self, minute: int, reason: str, **details: Any) -> None:
         """Base-class hook: a minute that produced no evaluation."""
@@ -304,6 +310,7 @@ class Rv180FeatureStream(AtmFeatureStream):
                 call_price=call_price, put_price=put_price,
                 target=self.book.target, stop=self.book.stop,
                 week=condition.week, session_number=condition.session_number,
+                forecast=condition.forecast, implied_volatility=condition.implied_volatility,
                 paper_entered=position is not None,
                 paper_skip_reason="" if position is not None else condition.reason,
             )
@@ -429,7 +436,14 @@ class Rv180FeatureStream(AtmFeatureStream):
         with self.lock:
             return list(self.recent_events)[-int(limit):]
 
+    def flush(self) -> None:
+        """Once a second: write anything a busy tick or a locked file left pending."""
+        self._signals.flush()
+        self.book.flush()
+        self.demo.flush()
+
     def close(self) -> None:
+        self._signals.flush()
         self.book.close()
         if self.demo_enabled:
             self.demo.close_session(datetime.now(MARKET_TIMEZONE).replace(tzinfo=None))
@@ -469,6 +483,7 @@ class Rv180WeeksAdapter:
     def pulse(self) -> None:
         """Time-based exits: the square-off must fire without any further tick."""
         self.stream._mark_paper_position(wall_nse_second(), time_only=True)
+        self.stream.flush()
 
     def fault(self, reason: str | None) -> None:
         self.stream.fault_reason = reason

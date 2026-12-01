@@ -138,6 +138,29 @@ def test_a_gap_recovers_only_after_a_full_clean_spot_window(tmp_path, monkeypatc
     assert not stream.feed_gap_recovered()
 
 
+def test_startup_drops_an_earlier_sessions_position_and_keeps_todays(tmp_path, monkeypatch):
+    stream = make_stream(tmp_path, monkeypatch)
+    finalize(stream, BASE + 45)
+    finalize(stream, BASE + 51)
+    assert len(stream.book.positions) == 2
+    stream.close()
+
+    restarted = make_stream(tmp_path, monkeypatch)                 # same day
+    assert len(restarted.book.positions) == 2
+    for row in restarted.book.positions.values():                  # as if from yesterday
+        row["entry_datetime"] = row["entry_datetime"].replace("2026-12-01", "2026-11-30")
+    for row in restarted.demo.positions.values():
+        row["entry_time"] = row["entry_time"].replace("2026-12-01", "2026-11-30")
+        row["status"] = "TRACKING"
+    restarted.book._state.save()
+    restarted.demo._save(now=True)
+
+    next_day = make_stream(tmp_path, monkeypatch)
+    assert next_day.book.positions == {}
+    assert {row["exit_reason"] for row in next_day.book.closed} == {"session_lost"}
+    assert {row["status"] for row in next_day.demo.positions.values()} == {"HORIZON_UNAVAILABLE"}
+
+
 # ------------------------------------------------- the real worker and models
 
 MODELS = [REPO / f"week{w}_hgb_180m_inference" / "model.joblib" for w in (1, 2)]

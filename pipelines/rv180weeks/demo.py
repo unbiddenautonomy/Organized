@@ -16,13 +16,14 @@ hard-codes a two-hour horizon, while these models forecast 180 minutes.
 from __future__ import annotations
 
 import csv
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from io import StringIO
 import json
-import os
 from pathlib import Path
 import threading
-from typing import Any
+from typing import Any, Callable
+
+from .storage import StateFile
 
 #: The CSV column order, which the dashboard's download reuses.
 CSV_FIELDS = (
@@ -46,6 +47,7 @@ class DemoLedger:
         *,
         horizon_minutes: int = 180,
         cutoff_time: time | None = None,
+        pnl: Callable[[float, float], float] | None = None,
     ) -> None:
         self.state_path = Path(state_path)
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -54,6 +56,10 @@ class DemoLedger:
         self.quantity = int(quantity)
         self.horizon_minutes = int(horizon_minutes)
         self.cutoff_time = cutoff_time or time(15, 15)
+        # The book passes its own net-or-gross formula, so a demo row's target, stop
+        # and result are measured on the same basis as a book position's.
+        self._pnl = pnl or (lambda entry, exit_: (entry - exit_) * self.quantity)
+        self._state = StateFile(self.state_path, lambda: {"positions": list(self.positions.values())})
         self.lock = threading.RLock()
         self.positions: dict[str, dict[str, Any]] = {}
         if self.state_path.is_file():
@@ -66,13 +72,29 @@ class DemoLedger:
             except (OSError, ValueError, KeyError, TypeError):
                 self.positions = {}
 
-    def _save(self) -> None:
-        temporary = self.state_path.with_suffix(self.state_path.suffix + ".tmp")
-        temporary.write_text(
-            json.dumps({"positions": list(self.positions.values())}, allow_nan=False),
-            encoding="utf-8",
-        )
-        os.replace(temporary, self.state_path)
+    def _save(self, *, now: bool) -> None:
+        """``now`` for a new or settled row; otherwise at most once a second."""
+        if now:
+            self._state.save()
+        else:
+            self._state.mark()
+
+    def flush(self) -> None:
+        """Write what a busy tick or a locked file left pending."""
+        with self.lock:
+            self._state.flush()
+
+    def expire_previous_sessions(self, session_date: date) -> int:
+        """Rows an earlier session left tracking never reached a real horizon quote."""
+        with self.lock:
+            rows = [row for row in self.positions.values()
+                    if row["status"] == "TRACKING"
+                    and str(row["entry_time"])[:10] < session_date.isoformat()]
+            for row in rows:
+                row["status"] = "HORIZON_UNAVAILABLE"
+            if rows:
+                self._save(now=True)
+        return len(rows)
 
     # --------------------------------------------------------------- intake
 
@@ -130,7 +152,7 @@ class DemoLedger:
                 "entry_implied_volatility": implied_volatility,
                 "entry_premium": premium,
                 "last_premium": premium,
-                "pnl_inr": 0.0,
+                "pnl_inr": self._pnl(premium, premium),
                 "peak_pnl_inr": 0.0,
                 "max_drawdown_inr": 0.0,
                 "target_profit_inr": float(target),
@@ -145,7 +167,7 @@ class DemoLedger:
                 "converged": None,
                 "status": "TRACKING",
             }
-            self._save()
+            self._save(now=True)
         return True
 
     # ----------------------------------------------------------- marking
@@ -164,7 +186,7 @@ class DemoLedger:
         A target or stop sets its flag; nothing here closes a row early. A row
         settles only when ``now`` reaches its own ``horizon_time``.
         """
-        changed = False
+        changed = settled = False
         with self.lock:
             for row in self.positions.values():
                 if row["status"] != "TRACKING":
@@ -187,7 +209,8 @@ class DemoLedger:
                     continue
                 premium = float(call[0]) + float(put[0])
                 direction = -1 if row.get("side") == "LONG_STRADDLE" else 1
-                pnl = (float(row["entry_premium"]) - premium) * self.quantity * direction
+                # A long row is the mirror of the short one; this pipeline writes only short.
+                pnl = self._pnl(float(row["entry_premium"]), premium) * direction
                 row["last_premium"] = premium
                 row["last_mark_exchange_second"] = int(exchange_second)
                 row["pnl_inr"] = pnl
@@ -202,9 +225,10 @@ class DemoLedger:
                     row["horizon_pnl_inr"] = pnl
                     row["converged"] = pnl > 0
                     row["status"] = "CONVERGED" if pnl > 0 else "NOT_CONVERGED"
+                    settled = True
                 changed = True
             if changed:
-                self._save()
+                self._save(now=settled)
 
     # --------------------------------------------------------- reporting
 
@@ -250,7 +274,7 @@ class DemoLedger:
                     row["status"] = "HORIZON_UNAVAILABLE"
                     changed = True
             if changed:
-                self._save()
+                self._save(now=True)
 
     def csv_bytes(self) -> bytes:
         return rows_to_csv(self.snapshot()["positions"])

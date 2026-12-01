@@ -14,8 +14,9 @@ rule none of these rules need. Here:
   default (``pnl_includes_costs``).
 
 Exit priority is square-off, then target, then stop, then horizon. All state is
-crash-safe: the JSON state file is replaced atomically on every change and
-restored on construction.
+crash-safe: the JSON state file is replaced atomically on every entry and exit,
+at most once a second on marks, and restored on construction. A position left open
+by an earlier session is closed unpriced (``session_lost``) and not counted.
 """
 
 from __future__ import annotations
@@ -25,13 +26,16 @@ from pathlib import Path
 from typing import Any
 
 from voltr.core.clock import NSE_EPOCH
-from voltr.core.io import append_jsonl, atomic_write_json, json_clean, read_json
+from voltr.core.io import json_clean, read_json
 
 from .costs import Rates, gross_pnl, net_pnl, round_trip_costs
+from .storage import Journal, StateFile
 from .strategy import parse_time
 
 #: Exit reasons, in the order they are tested.
 EXIT_REASONS = ("session_square_off", "profit_target", "stop_loss", "horizon")
+#: A position an earlier session left open: its real exit price is unknown.
+LOST_REASON = "session_lost"
 
 
 class PaperBook:
@@ -76,6 +80,8 @@ class PaperBook:
         self.last_entry_minute: int | None = None
         self.cooldown_until_minute: int | None = None
         self.last_event: dict[str, Any] | None = None
+        self._state = StateFile(self.state_path, lambda: json_clean(self.snapshot()))
+        self._events = Journal(self.events_path, json_clean)
         self._restore()
 
     # ---------------------------------------------------------------- state
@@ -100,13 +106,36 @@ class PaperBook:
         event = saved.get("last_event")
         self.last_event = dict(event) if isinstance(event, dict) else None
 
-    def _persist(self) -> None:
-        atomic_write_json(self.state_path, self.snapshot(), prepare=json_clean)
-
     def _record(self, event: dict[str, Any]) -> None:
+        """An entry or exit: journalled and saved at once."""
         self.last_event = event
-        append_jsonl(self.events_path, event, prepare=json_clean)
-        self._persist()
+        self._events.append(event)
+        self._state.save()
+
+    def flush(self) -> None:
+        """Write what a busy tick or a locked file left pending."""
+        self._events.flush()
+        self._state.flush()
+
+    def expire_previous_sessions(self, session_date: date) -> list[dict[str, Any]]:
+        """Close positions an earlier session left open, without inventing a price.
+
+        Its square-off was missed (crash, power loss), so the next morning's quote
+        is not its exit. The last mark that session saved is kept for reference,
+        and the row is excluded from realized P&L and the win/loss counts.
+        """
+        lost: list[dict[str, Any]] = []
+        for position_id, position in list(self.positions.items()):
+            if str(position.get("entry_datetime", ""))[:10] >= session_date.isoformat():
+                continue
+            row = self.positions.pop(position_id)
+            row.update(status="CLOSED", exit_reason=LOST_REASON, pnl_reliable=False,
+                       last_marked_pnl_inr=row.get("pnl_inr"), realized_pnl_inr=0.0,
+                       exit_datetime=row.get("last_mark_datetime") or row.get("entry_datetime"))
+            self.closed.append(row)
+            lost.append(row)
+            self._record({"event_type": "paper_trade_exit", "paper_only": True, **row})
+        return lost
 
     # ------------------------------------------------------------- helpers
 
@@ -266,7 +295,7 @@ class PaperBook:
         elif elapsed >= self.horizon_minutes * 60:
             reason = "horizon"
         if reason is None:
-            self._persist()
+            self._state.mark()
             return None
 
         closed = self.positions.pop(position_id)
@@ -339,6 +368,8 @@ class PaperBook:
             return ([label] if label in buckets and label != "combined" else []) + ["combined"]
 
         for row in self.closed:
+            if row.get("exit_reason") == LOST_REASON:
+                continue
             realized = float(row.get("realized_pnl_inr", 0.0))
             for label in targets(row):
                 bucket = buckets[label]
@@ -367,6 +398,7 @@ class PaperBook:
             "open_positions": positions,
             "closed_positions": [dict(row) for row in self.closed],
             "closed_position_count": len(self.closed),
+            "lost_position_count": sum(row.get("exit_reason") == LOST_REASON for row in self.closed),
             "realized_pnl_inr": sum(float(row.get("realized_pnl_inr", 0.0)) for row in self.closed),
             "unrealized_pnl_inr": sum(float(row.get("pnl_inr", 0.0)) for row in positions),
             "profit_target_inr": self.target,
@@ -383,4 +415,5 @@ class PaperBook:
         }
 
     def close(self) -> None:
-        self._persist()
+        self._events.flush()
+        self._state.save()

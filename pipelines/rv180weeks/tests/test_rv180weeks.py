@@ -431,3 +431,137 @@ def test_every_refused_signal_is_recoverable_from_the_demo_ledger(book, ledger):
     breakdown = ledger.week_breakdown()
     assert breakdown["week1"]["tracking"] == 5
     assert breakdown["combined"]["also_taken_by_book"] == 3
+
+
+# -------------------------------------------------- locked files, sessions, costs
+
+class _Locked:
+    """os.replace / open that fail like a file another process holds."""
+
+    def __init__(self, monkeypatch):
+        import pipelines.rv180weeks.storage as storage
+        self.on = True
+        real = storage.os.replace
+
+        def replace(source, target):
+            if self.on:
+                raise PermissionError(5, "Access is denied", str(target))
+            return real(source, target)
+
+        monkeypatch.setattr(storage.os, "replace", replace)
+        monkeypatch.setattr(storage, "_QUICK_DELAY", 0)
+
+
+def test_a_locked_state_file_never_raises_and_is_saved_once_it_is_free(tmp_path, settings, rates, ledger, monkeypatch):
+    lock = _Locked(monkeypatch)
+    book = PaperBook(settings, rates, 35, state_path=tmp_path / "s.json", events_path=tmp_path / "e.jsonl")
+    assert enter(book, at(10, 0)) is not None
+    book.mark_all(at(10, 1), {CALL: (200.0, at(10, 1)), PUT: (200.0, at(10, 1))}, updated_token=CALL)
+    assert consider(ledger, 10, 0)
+    now = datetime(2026, 12, 1, 10, 1)
+    ledger.mark(now, {CALL: (200.0, at(10, 1)), PUT: (200.0, at(10, 1))}, at(10, 1))
+    assert not (tmp_path / "s.json").exists() and not ledger.state_path.exists()
+    lock.on = False
+    book._state._next = ledger._state._next = 0
+    book.flush()
+    ledger.flush()
+    assert len(json_load(tmp_path / "s.json")["open_positions"]) == 1
+    assert len(json_load(ledger.state_path)["positions"]) == 1
+
+
+def json_load(path):
+    import json
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_journal_lines_survive_a_locked_file(tmp_path, monkeypatch):
+    import pathlib
+    from pipelines.rv180weeks.storage import Journal
+
+    journal = Journal(tmp_path / "j.jsonl", lambda v: v)
+    real, on = pathlib.Path.open, [True]
+
+    def opener(self, *args, **kwargs):
+        if on[0] and self.name == "j.jsonl":
+            raise PermissionError(13, "locked")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(pathlib.Path, "open", opener)
+    for n in range(3):
+        journal.append({"n": n})
+    on[0] = False
+    assert journal.flush()
+    import json
+    assert [json.loads(line)["n"] for line in (tmp_path / "j.jsonl").read_text().splitlines()] == [0, 1, 2]
+
+
+def test_ticks_do_not_rewrite_the_files_every_time(tmp_path, settings, rates, ledger, monkeypatch):
+    import pipelines.rv180weeks.storage as storage
+    book = PaperBook(settings, rates, 35, state_path=tmp_path / "s.json", events_path=tmp_path / "e.jsonl")
+    enter(book, at(10, 0))
+    consider(ledger, 10, 0)
+    writes = []
+    real = storage.os.replace
+    monkeypatch.setattr(storage.os, "replace", lambda a, b: (writes.append(b), real(a, b))[1])
+    # Hold the throttle open, so a slow machine cannot turn this into a timing test.
+    book._state._next = ledger._state._next = float("inf")
+    for second in range(300):
+        stamp = at(10, 1, second % 60) + 60 * (second // 60)
+        quotes = {CALL: (200.0, stamp), PUT: (200.0, stamp)}
+        book.mark_all(stamp, quotes, updated_token=CALL)
+        ledger.mark(NSE_EPOCH + timedelta(seconds=stamp), quotes, stamp, updated_token=CALL)
+    assert writes == []
+    assert book._state.dirty and ledger._state.dirty
+    book._state.save()
+    assert len(writes) == 1
+
+
+def test_demo_flags_and_result_use_the_books_costs(tmp_path, settings, rates):
+    book = PaperBook(settings, rates, 35, state_path=tmp_path / "s.json", events_path=tmp_path / "e.jsonl")
+    ledger = DemoLedger(tmp_path / "d.json", book.quantity, horizon_minutes=180, pnl=book._pnl)
+    position = enter(book, at(10, 0), premium=400.0)
+    consider(ledger, 10, 0, premium=400.0)
+    row = next(iter(ledger.positions.values()))
+    assert row["pnl_inr"] == pytest.approx(position["pnl_inr"])
+    # Gross P&L at exactly the target: the old flag fired here, the book did not.
+    exit_premium = 400.0 - 10000.0 / book.quantity
+    stamp = at(10, 30)
+    quotes = {CALL: (exit_premium / 2, stamp), PUT: (exit_premium / 2, stamp)}
+    ledger.mark(NSE_EPOCH + timedelta(seconds=stamp), quotes, stamp)
+    assert book.mark(position["position_id"], stamp, exit_premium / 2, exit_premium / 2) is None
+    assert row["target_hit"] is False
+    assert row["pnl_inr"] == pytest.approx(position["pnl_inr"])
+    # A small gross gain is a loss after costs, and is reported as one.
+    stamp = at(13, 0)
+    quotes = {CALL: (199.5, stamp), PUT: (199.5, stamp)}
+    ledger.mark(NSE_EPOCH + timedelta(seconds=stamp), quotes, stamp)
+    assert row["status"] == "NOT_CONVERGED" and row["horizon_pnl_inr"] < 0
+
+
+def test_a_position_left_open_by_an_earlier_session_is_never_priced_next_morning(tmp_path, settings, rates):
+    paths = dict(state_path=tmp_path / "s.json", events_path=tmp_path / "e.jsonl")
+    crashed = PaperBook(settings, rates, 35, **paths)
+    enter(crashed, at(10, 0))
+    crashed.mark_all(at(10, 1), {CALL: (190.0, at(10, 1)), PUT: (190.0, at(10, 1))})
+    crashed._state.save()
+
+    same_day = PaperBook(settings, rates, 35, **paths)
+    assert same_day.expire_previous_sessions(SESSION) == [] and len(same_day.positions) == 1
+
+    book = PaperBook(settings, rates, 35, **paths)
+    lost = book.expire_previous_sessions(SESSION + timedelta(days=1))
+    assert [row["exit_reason"] for row in lost] == ["session_lost"]
+    assert lost[0]["pnl_reliable"] is False and lost[0]["last_marked_pnl_inr"] > 0
+    assert book.slots_available == 3 and book.snapshot()["realized_pnl_inr"] == 0.0
+    assert book.week_breakdown()["combined"]["trades"] == 0
+    assert book.snapshot()["lost_position_count"] == 1
+    # And it stays lost after another restart.
+    again = PaperBook(settings, rates, 35, **paths)
+    assert len(again.closed) == 1 and again.positions == {}
+
+
+def test_a_demo_row_left_tracking_by_an_earlier_session_is_unavailable(ledger):
+    consider(ledger, 10, 0)
+    assert ledger.expire_previous_sessions(SESSION) == 0
+    assert ledger.expire_previous_sessions(SESSION + timedelta(days=1)) == 1
+    assert next(iter(ledger.positions.values()))["status"] == "HORIZON_UNAVAILABLE"
