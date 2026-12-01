@@ -199,7 +199,7 @@ header{flex-direction:column}.card{padding:14px}}
       <div class="mini"><span class="label">Also taken by the book</span><b id="demo-taken">—</b></div>
     </div>
     <div class="table-wrap"><table><thead><tr>
-      <th>Position / entry</th><th>Week</th><th>Session</th><th>Strike</th><th>Entry premium</th>
+      <th>Position / entry</th><th>Week</th><th>Session</th><th>Strike</th><th>RV forecast</th><th>ATM IV</th><th>IV − forecast</th><th>Entry premium</th>
       <th>Last premium</th><th>P&amp;L</th><th>Target hit</th><th>Stop hit</th><th>Horizon</th>
       <th>Horizon P&amp;L</th><th>Book took it</th><th>Status</th>
     </tr></thead><tbody id="demo-body"></tbody></table>
@@ -413,6 +413,9 @@ function renderDemo(s) {
   $('demo-body').innerHTML = [...rows].reverse().map(r => `<tr>
     <td>${esc(r.position_id)}<div class="sub">${esc(r.entry_time)}</div></td>
     <td>${esc(r.week)}</td><td>${esc(r.session_number)}</td><td>${num(r.strike, 0)}</td>
+    <td>${pct(r.entry_forecast)}</td><td>${pct(r.entry_implied_volatility)}</td>
+    <td>${finite(r.entry_forecast) && finite(r.entry_implied_volatility)
+      ? signed(r.entry_implied_volatility - r.entry_forecast, v => pct(v)) : '—'}</td>
     <td>${money(r.entry_premium)}</td><td>${money(r.last_premium)}</td>
     <td class="${tone(r.pnl_inr)}">${money(r.pnl_inr)}</td>
     <td>${yn(r.target_hit)}</td><td>${yn(r.stop_hit)}</td><td>${esc(r.horizon_time)}</td>

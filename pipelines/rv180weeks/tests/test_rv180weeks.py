@@ -565,3 +565,14 @@ def test_a_demo_row_left_tracking_by_an_earlier_session_is_unavailable(ledger):
     assert ledger.expire_previous_sessions(SESSION) == 0
     assert ledger.expire_previous_sessions(SESSION + timedelta(days=1)) == 1
     assert next(iter(ledger.positions.values()))["status"] == "HORIZON_UNAVAILABLE"
+
+
+def test_demo_rows_and_the_csv_carry_the_forecast_and_iv_that_decided_them(book, ledger):
+    import csv as csv_module
+    import io
+
+    _take_signal(book, ledger, 10, 0, 50000.0)
+    row = ledger.snapshot()["positions"][0]
+    assert (row["entry_forecast"], row["entry_implied_volatility"]) == (0.14, 0.19)
+    saved = list(csv_module.DictReader(io.StringIO(ledger.csv_bytes().decode("utf-8-sig"))))[0]
+    assert (float(saved["entry_forecast"]), float(saved["entry_implied_volatility"])) == (0.14, 0.19)

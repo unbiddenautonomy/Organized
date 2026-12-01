@@ -28,7 +28,8 @@ from .storage import StateFile
 #: The CSV column order, which the dashboard's download reuses.
 CSV_FIELDS = (
     "position_id", "side", "week", "session_number", "signal_time", "entry_time", "expiry",
-    "strike", "quantity", "paper_entered", "paper_skip_reason", "entry_premium", "last_premium",
+    "strike", "quantity", "paper_entered", "paper_skip_reason", "entry_forecast",
+    "entry_implied_volatility", "entry_premium", "last_premium",
     "pnl_inr", "peak_pnl_inr", "max_drawdown_inr", "target_profit_inr", "stop_loss_inr",
     "target_hit", "stop_hit", "horizon_time", "evaluation_time", "horizon_pnl_inr",
     "converged", "status",
