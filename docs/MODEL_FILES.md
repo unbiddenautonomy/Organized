@@ -21,6 +21,7 @@ To run live IVRV only, the 18 IVRV files are enough.
 | IVRV | Required: live pipeline | 18 | 10.6 MB | 5 |
 | PCR | Required only if PCR is enabled | 20 | 0.0 MB | 4 |
 | 43 Weeks | Required only if 43 Weeks is enabled | 77 | 578.3 MB | 14 |
+| RV180 weeks | Required only if rv180weeks is enabled | 2 | 0.2 MB | 2 |
 | RV120 | Required only if RV120 is enabled | 2 | 0.0 MB | 1 |
 | VolPred research | Optional: research only | 82 | 0.6 MB | 15 |
 | **Total** | | **199** | **589.6 MB** | **39** |
@@ -49,6 +50,15 @@ research/
 - Secrets and machine settings must be set up on each machine, never copied into Git: `machine.local.json`, `pipelines/rv120/config.json`, `pipelines/legacy_spot_iv/config.json`, and `VOLTR_DB_PASSWORD`.
 - Daily contract masters in `runtime/contracts/` are downloaded automatically.
 - Training data (`datasets/`, each pipeline's `data/`, and the sibling `data/` folder) and research outputs (`research/**/artifacts*/`) are needed only for retraining or research.
+
+## RV180 weeks (Required only if rv180weeks is enabled)
+
+Never in Git history, so `restore_models.bat` cannot restore these: copy them by hand, then run `setup\setup_rv180weeks.bat`.
+
+| File | Size | SHA-256 |
+|---|---|---|
+| `week1_hgb_180m_inference/model.joblib` | 0.1 MB | `94f8a4f8d9e328dba75346d2c9bb296324ac2fe7bb10de688c83fcebeb9923e7` |
+| `week2_hgb_180m_inference/model.joblib` | 0.1 MB | `1eb4191d62c7375744c3d036a96744b15baee20a482daae3d12f5e9f01c779e0` |
 
 ## IVRV (Required: live pipeline)
 

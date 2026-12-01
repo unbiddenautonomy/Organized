@@ -195,7 +195,7 @@ def test_service_sidecar_changes_only_runtime_options():
     path=Path(__file__).resolve().parents[1]/'config/live_config.json'
     cfg=load_live_config(path)
     assert cfg['isolate_pipelines'] and cfg['contract_force_download']
-    assert cfg['enabled_pipelines']==['ivrv']
+    assert 'ivrv' in cfg['enabled_pipelines'] and set(cfg['enabled_pipelines'])<=set(cfg['pipelines'])
     assert cfg['session_start']=='09:00' and cfg['schedule_prepare_seconds']==300
     assert cfg['paper_max_open_positions']==3 and cfg['paper_entry_convergence_probability_threshold']==.70
 

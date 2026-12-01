@@ -120,11 +120,11 @@ python -m pytest pipelines/rv180weeks -q
 `week{1,2}_hgb_180m_inference/model.joblib` were frozen under scikit-learn 1.5.1
 and cannot be loaded by the service's own 1.9, so this pipeline's worker runs in
 its own environment, named by `"python"` in `config/service.json`. Build it once
-on every machine, from the repository root:
+on every machine, with the two `model.joblib` files in place. It ends with the
+preflight, which runs both model-card examples in that environment:
 
 ```powershell
-uv venv runtime/venvs/rv180weeks --python 3.12
-uv pip install --python runtime/venvs/rv180weeks/Scripts/python.exe -r week1_hgb_180m_inference/requirements.txt PyYAML pytest
+setup\setup_rv180weeks.bat
 ```
 
 Do not install these pins into the service's own environment: its other models

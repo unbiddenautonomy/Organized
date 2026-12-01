@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "files": {
+    "week1_hgb_180m_inference/model.joblib": "94f8a4f8d9e328dba75346d2c9bb296324ac2fe7bb10de688c83fcebeb9923e7",
+    "week2_hgb_180m_inference/model.joblib": "1eb4191d62c7375744c3d036a96744b15baee20a482daae3d12f5e9f01c779e0",
     "pipelines/weeks43/atm_reference_models/banknifty_fixed_atm_120m_lightgbm_classifier/estimator.joblib": "7d9780445c106e02ad6477965e379abeb0d7615bca5927309dc4d90b0d47c03c",
     "pipelines/weeks43/atm_reference_models/banknifty_fixed_atm_120m_lightgbm_classifier/model.joblib": "617e2949781829cb8058ed83983820f45841b2c2171be18693e8e30c83adb698",
     "pipelines/weeks43/atm_reference_models/banknifty_fixed_atm_120m_lightgbm_classifier/pipeline.joblib": "7f9779077920fab495894ecd42ddc8bca62ac9febe14935a0e5086cd2b9cb158",

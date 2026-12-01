@@ -20,7 +20,7 @@ SOURCE = ROOT / "pipelines" / "legacy_spot_iv"
 PCR = ROOT / "pipelines" / "pcr"
 WEEKS = ROOT / "pipelines" / "weeks43"
 MANIFEST = Path(__file__).with_name("model_manifest.json")
-PIPELINES = ("ivrv", "pcr", "43weeks", "rv120", "legacy-spot-iv")
+PIPELINES = ("ivrv", "pcr", "43weeks", "rv180weeks", "rv120", "legacy-spot-iv")
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -74,6 +74,8 @@ def _model_group(relative: str) -> str | None:
         return "pcr"
     if path.startswith("pipelines/weeks43/"):
         return "43weeks"
+    if path.startswith(("week1_hgb_180m_inference/", "week2_hgb_180m_inference/")):
+        return "rv180weeks"
     if path.startswith("pipelines/ivrv/") or path == "voltr/feed/native/lzo2.dll":
         return "ivrv"
     return None
@@ -143,6 +145,38 @@ def _preflight_weeks(errors: list[str]) -> None:
     ModelRunner(WEEKS)
 
 
+def _preflight_rv180weeks(errors: list[str], notes: list[str]) -> None:
+    """Load both models and their card examples in the worker's own interpreter."""
+    import subprocess
+
+    from voltr.service import registry
+
+    entry = json.loads((LIVE / "service.json").read_text(encoding="utf-8"))["pipelines"]["rv180weeks"]
+    executable, extra = registry.worker_python(entry)
+    if not errors:
+        import os
+
+        for week in (1, 2):
+            folder = ROOT / f"week{week}_hgb_180m_inference"
+            run = subprocess.run([executable, "-W", "error", "inference.py"], cwd=folder, text=True,
+                                 capture_output=True, timeout=120, env=dict(os.environ, **extra))
+            expected = json.loads((folder / "parameters.json").read_text(encoding="utf-8"))["example_output"]
+            if run.returncode or run.stdout.strip() != expected:
+                errors.append(f"week{week} example: got {run.stdout.strip()!r}, expected {expected}: {run.stderr[-300:]}")
+    from datetime import date
+
+    import rv180_week_router as router
+
+    try:
+        day = router.describe(date.today())
+        notes.append(f"today: session {day.session_number}, week model {day.week}")
+    except Exception as error:
+        notes.append(f"today has no session: {error}")
+    years = sorted(router.default_calendar().holidays)
+    if date.today().year + 1 not in years and date.today().month == 12:
+        notes.append(f"NSE holidays for {date.today().year + 1} are not in config/nse_trading_holidays.json yet")
+
+
 def _preflight_rv120(errors: list[str], notes: list[str]) -> None:
     import joblib
 
@@ -186,6 +220,8 @@ def preflight(args: argparse.Namespace) -> int:
                 _preflight_pcr(errors)
             elif pipeline == "43weeks":
                 _preflight_weeks(errors)
+            elif pipeline == "rv180weeks":
+                _preflight_rv180weeks(errors, notes)
             elif pipeline == "rv120":
                 _preflight_rv120(errors, notes)
             else:
