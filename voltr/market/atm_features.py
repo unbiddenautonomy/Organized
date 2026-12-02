@@ -213,6 +213,11 @@ class AtmFeatureStream:
         if self.latest_spot_minute is None or self.latest_future_minute is None:
             return
         completed_through = min(self.latest_spot_minute, self.latest_future_minute) - 2
+        if self.last_finalized_minute is not None and completed_through <= self.last_finalized_minute:
+            # Nothing new to finalize, and the pruning below would use the same cutoff
+            # as last time. Rebuilding every stored bar of every contract on each tick
+            # made this loop slower as the session went on.
+            return
         start = completed_through if self.last_finalized_minute is None else self.last_finalized_minute + 1
         for minute in range(start, completed_through + 1):
             self._finalize_minute(minute)
